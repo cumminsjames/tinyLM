@@ -128,7 +128,7 @@ A:?t
 
 ### The idea
 
-To guess the next character, look at the characters just before it, called the **context**, and ask what followed that same context in the training text. A long context such as `wherefo` gives a precise answer, but may never have been seen. A short one such as `o` has been seen thousands of times, but says little. So the model starts with a guess from the shortest context, and lets each longer one refine it.
+To guess the next character, look at the characters just before it, called the **context**, and ask what followed that same context in the training text. A long context such as `My lo` gives a precise answer, but may never have been seen. A short one such as `o` has been seen thousands of times, but says little. So the model starts with a guess from the shortest context, and lets each longer one refine it.
 
 It does this four times, with four **memories** that describe the context in different ways:
 
@@ -138,6 +138,12 @@ It does this four times, with four **memories** that describe the context in dif
 4. The word being written, with up to 3 words before it.
 
 Each memory gives every character a score. The four scores are multiplied together, so a character does well only if all four memories like it. The program picks one with some randomness, prints it, adds it to the text and starts again.
+
+<p align="center">
+  <img src="assets/idea.svg" alt="The text KING HENRY: My lo goes to the four memories. Each gives its chances for the next character, and all four put r first. Combined, r has 87% and v has 10%, so the most likely next text is My lor." width="100%">
+</p>
+
+These are the real numbers after training on Shakespeare, for five of the possible characters. `↵` is a new line and `_` is a space. The choice is mostly between "My lord" and "My love". Because of the randomness, `r` is the most likely pick, but not a certain one.
 
 ### Reading K
 
@@ -280,6 +286,12 @@ $$v + d \cdot \frac{p}{\sum p}$$
 So $d$ decides how much the old guess matters. If a context was followed by many different characters, it is hard to predict, and the shorter contexts keep more of a say. Suppose the alphabet is `abc`, the guess so far is `2 1 1`, and this context was followed by `a`, `a` and `b`. Then $v$ is `2 1 0` and $d$ is 2, and the new guess is `3 1.5 0.5`. The `c` stays possible, although it never appeared here.
 
 If a context was never seen, the lookup gives missing values. They match no character, so $v$ is 0 everywhere, and $d$ is 1. The old guess passes through with its proportions unchanged.
+
+Here is Memory 1 doing this for the same example, with one row for each context length:
+
+<p align="center">
+  <img src="assets/refine.svg" alt="Memory 1's guess for what follows My lo, from a context of 1 character to 7. With short contexts, many characters are about equally likely. The share for r grows from 6% to 97% as the context gets longer." width="100%">
+</p>
 
 | Code | What it does |
 |---|---|
