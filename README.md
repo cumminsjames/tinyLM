@@ -29,13 +29,6 @@
   - [Using your own text](#using-your-own-text)
 - [Why K?](#why-k)
 - [How the code works](#how-the-code-works)
-  - [The idea](#the-idea)
-  - [Reading K](#reading-k)
-  - [Line 1: making keys](#line-1-making-keys)
-  - [Line 2: the four memories](#line-2-the-four-memories)
-  - [Line 3: training](#line-3-training)
-  - [Line 4: the alphabet](#line-4-the-alphabet)
-  - [Line 5: the chat loop](#line-5-the-chat-loop)
 - [License](#license)
 
 ## Introduction
@@ -74,15 +67,15 @@ ngn-k/k tinylm.k data/shakespeare.txt
 
 When training is done, a `>` appears. Type the start of some text and press Return, and the model continues it on the same line. It stops at the first blank line it writes, then waits for your next prompt. Each prompt is separate, so it doesn't remember earlier ones. Press Ctrl-D to quit, or Ctrl-C to cut off a reply that runs on, which also quits.
 
-I tested this on macOS with an Apple M2. ngn/k is no longer supported by its author, which is why the commands above use a fixed version. There is a [maintained fork](https://codeberg.org/growler/k) that I haven't tested.
+I tested this on macOS with an Apple M2. ngn/k is no longer supported by its author, which is why the commands above use a fixed version.
 
 ### Training texts
 
 | File | Text | Size | Training time |
 |---|---|---|---|
 | `data/shakespeare.txt` | [Tiny Shakespeare](https://github.com/karpathy/char-rnn/blob/master/data/tinyshakespeare/input.txt) | 1.1 MB | 8 s |
-| `data/sherlock.txt` | [*The Adventures of Sherlock Holmes*](https://www.gutenberg.org/ebooks/1661) | 0.6 MB | 4 s |
-| `data/alice.txt` | [*Alice's Adventures in Wonderland*](https://www.gutenberg.org/ebooks/11) | 0.2 MB | 1 s |
+| `data/sherlock.txt` | [The Adventures of Sherlock Holmes](https://www.gutenberg.org/ebooks/1661) | 0.6 MB | 4 s |
+| `data/alice.txt` | [Alice's Adventures in Wonderland](https://www.gutenberg.org/ebooks/11) | 0.2 MB | 1 s |
 
 Shakespeare is an exact copy of its source. The two books are identical to Project Gutenberg's plain text files, except that Windows line endings have been changed to plain ones, so that tinyLM can see the blank lines. Memory use is about 0.5 GB for Shakespeare, and grows with the size of the text.
 
@@ -110,9 +103,7 @@ I wanted the shortest language model I could write that is still fast. Those two
 
 I also think K is beautiful. Every symbol matters, and an algorithm that fills a page elsewhere fits on one line, where you can see all of it at once.
 
-Finally, K has a long history in finance, which connects it to my other projects, [microECN](https://github.com/cumminsjames/microECN) and [nanoPoker](https://github.com/cumminsjames/nanoPoker). [Arthur Whitney](https://en.wikipedia.org/wiki/Arthur_Whitney_(computer_scientist)) created K after writing the array language A+ at Morgan Stanley. K [first appeared in 1993](https://en.wikipedia.org/wiki/K_(programming_language)) and was sold by Kx Systems. It became the foundation of kdb+ and its language q, which are widely used to analyze market data.
-
-K descends from APL, but replaces APL's special symbols with ordinary keyboard ones. There are several dialects. This one is ngn/k, which is small, open source and quick to build.
+K descends from APL, but replaces APL's special symbols with ordinary keyboard ones. There are several dialects. This one is ngn/k, which is small, open source, and quick to build.
 
 ## How the code works
 
@@ -161,6 +152,10 @@ The tables below cover every character of the program. The pieces are listed fro
 
 ### Line 1: making keys
 
+```
+g:{:':r+99*x}
+```
+
 The model needs to look up contexts quickly, so it turns each one into a single number, called a **key**. `g` takes the keys for one context length and makes the keys for contexts one character longer.
 
 | Code | What it does |
@@ -183,6 +178,10 @@ The shift is essential. The key at each position must describe only what came *b
 Two different contexts can occasionally get the same key. This is rare enough not to matter, and 99 is the largest multiplier with two digits.
 
 ### Line 2: the four memories
+
+```
+h:{i::!#x;(7 g\x;4 g\x;3 g\_%i-|\i*10=r::x;4{g x@|\i*~r}\r::{(y>64)*y+x*x}\x)}
+```
 
 `h` takes a text and returns the four memories. Each is a list of context lengths, from shortest to longest, with one key for every position in the text.
 
@@ -232,6 +231,10 @@ A few symbols such as `_` also have codes above 64, so they count as letters. Ac
 
 ### Line 3: training
 
+```
+T:{|i{r F@=x F:*'.=1_g y}':|x}'h 0+t:1:*x`prng@0
+```
+
 This line reads the training file, and builds a table for every context length in every memory. Looking up a key in a table gives the characters that followed that context.
 
 There is one twist. If every occurrence counted, common phrases would swamp the short contexts. In English, `Francisco` is a common word, but it nearly always follows `San`, so it is a poor guess anywhere else. The longest contexts therefore count every occurrence, while each shorter one counts a character only **once for every different longer context** it appeared in. This idea is known as Kneser-Ney smoothing.
@@ -268,6 +271,10 @@ The seed has nothing to do with the rest of the line. It sits there because it g
 
 ### Line 4: the alphabet
 
+```
+A:?t
+```
+
 | Code | What it does |
 |---|---|
 | `A:` | Save as `A` |
@@ -276,6 +283,10 @@ The seed has nothing to do with the rest of the line. It sits there because it g
 The model can only write characters that it has seen. Tiny Shakespeare has 65.
 
 ### Line 5: the chat loop
+
+```
+{`1:"> ";#Q::0:`}{{20-/-2#x}{x,a`1:a:A@1#>(?#A)*/%%A{(+/'A=\:y)+x*(#?y)%+/x}//:T@''*''|''h x,"^"}/*Q`1:"␛M> ",*Q}/0;
+```
 
 This line does everything you see: it asks for a prompt, writes the reply and repeats.
 
@@ -353,4 +364,4 @@ The five line breaks bring the total to 264 characters.
 
 ## License
 
-Apache-2.0 — see [LICENSE](LICENSE). This covers the code, not the training texts, which come from the sources linked above. The two books keep [Project Gutenberg's own license](https://www.gutenberg.org/policy/license.html), included at the end of each file.
+Apache-2.0 — see [LICENSE](LICENSE).
