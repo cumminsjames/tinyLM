@@ -1,4 +1,6 @@
-# tinyLM
+<p align="center">
+  <img src="assets/logo.svg" alt="tinyLM logo" width="55%">
+</p>
 
 <p align="center">
   <img
